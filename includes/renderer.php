@@ -52,6 +52,26 @@ function egj_extract_and_remove_hashtags( string $text ): array {
 }
 
 /**
+ * Filtert Events nach einem Hashtag in der Beschreibung.
+ *
+ * @param array  $array_of_events Array von Kalender-Event-Objekten.
+ * @param string $tag_filter      Der Hashtag inklusive führendem #.
+ * @return array Nur die Events, die den Hashtag enthalten.
+ */
+function egj_filter_events_by_tag( array $array_of_events, string $tag_filter ): array {
+	return array_values(
+		array_filter(
+			$array_of_events,
+			static fn( object $event ): bool => in_array(
+				$tag_filter,
+				egj_extract_and_remove_hashtags( $event->description ?? '' )['tags'],
+				true
+			)
+		)
+	);
+}
+
+/**
  * Bereinigt eine Event-Beschreibung und erlaubt nur einfache Formatierungen und Links.
  *
  * @param string $text Die Beschreibung aus dem ICS-Feed.
@@ -135,14 +155,14 @@ function egj_link_text_by_tag( string $summary, string $tag ): string {
 /**
  * Rendert Kalender-Events in der Kompaktansicht.
  *
- * @param array  $array_of_events Array von Kalender-Event-Objekten.
- * @param string $tag_filter      Optionaler Hashtag-Filter.
+ * @param array $array_of_events Array von Kalender-Event-Objekten.
+ * @param bool  $is_filtered     Ob die Events bereits nach einem Hashtag gefiltert sind (zeigt Ort statt Titel).
  * @return void Gibt HTML direkt aus.
  * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  * @SuppressWarnings(PHPMD.NPathComplexity)
  * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
  */
-function egj_render_compact_calendar_events( array $array_of_events, string $tag_filter ): void {
+function egj_render_compact_calendar_events( array $array_of_events, bool $is_filtered ): void {
 	$rendered_appointments = array();
 
 	foreach ( $array_of_events as $event ) {
@@ -194,20 +214,7 @@ function egj_render_compact_calendar_events( array $array_of_events, string $tag
 		}
 		$resolved_summary = $linked_summary ?? esc_html( $summary );
 
-		$has_filter_tag = false;
-		if ( '' !== $tag_filter ) {
-			foreach ( $tags as $tag ) {
-				if ( $tag === $tag_filter ) {
-					$has_filter_tag = true;
-					break;
-				}
-			}
-			if ( ! $has_filter_tag ) {
-				continue;
-			}
-		}
-
-		if ( $has_filter_tag ) {
+		if ( $is_filtered ) {
 			$rendered_appointment = egj_calendar_render_template(
 				'appointment-compact-filtered.php',
 				array(

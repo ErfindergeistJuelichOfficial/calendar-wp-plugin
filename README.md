@@ -43,13 +43,13 @@ Calendar data is cached for 1 hour. To force a refresh, check **Clear Cache** in
 [egj_calendar]
 ```
 
-Displays the next 20 upcoming events in normal view. All parameters are optional.
+Displays all upcoming events in normal view. All parameters are optional.
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `max_events` | `20` | Number of events to display (1–100) |
+| `max_events` | _(no limit)_ | Maximum number of events to display. With `tag_filter`, only matching events are counted |
 | `view` | `normal` | Display mode: `normal` or `compact` |
-| `tag_filter` | _(none)_ | Only show events with this hashtag, e.g. `#Repaircafe` |
+| `tag_filter` | _(none)_ | Only show events with this hashtag, e.g. `#Repaircafe` (works in both views) |
 
 **Examples:**
 
