@@ -2,7 +2,7 @@
 /**
  * WordPress-Shortcode [egj_calendar] für das Erfindergeist Calendar Plugin.
  *
- * Verwendung: [egj_calendar max_events="20" view="normal" tag_filter="#Repaircafe"]
+ * Verwendung: [egj_calendar max_events="10" view="normal" tag_filter="#Repaircafe"]
  *
  * @package Erfindergeist-Calendar
  */
@@ -24,7 +24,7 @@ function egj_calendar_display_shortcode( array $raw_attributes ): string {
 
 	$attributes = shortcode_atts(
 		array(
-			'max_events' => 20,
+			'max_events' => 0,
 			'view'       => 'normal',
 			'tag_filter' => '',
 			'test_ics'   => '',
@@ -32,12 +32,8 @@ function egj_calendar_display_shortcode( array $raw_attributes ): string {
 		$raw_attributes
 	);
 
+	// 0 = kein Limit.
 	$max_events = absint( $attributes['max_events'] );
-	if ( $max_events < 1 ) {
-		$max_events = 1;
-	} elseif ( $max_events > 100 ) {
-		$max_events = 100;
-	}
 
 	$allowed_views = array( 'normal', 'compact' );
 	$view          = in_array( $attributes['view'], $allowed_views, true ) ? $attributes['view'] : 'normal';
@@ -76,11 +72,18 @@ function egj_calendar_display_shortcode( array $raw_attributes ): string {
 		return '<div class="egj-calendar-error">Termine konnten nicht geladen werden</div>';
 	}
 
-	$array_of_events = array_slice( $array_of_events, 0, $max_events );
+	// Erst filtern, dann begrenzen: max_events zählt nur passende Termine.
+	if ( '' !== $tag_filter ) {
+		$array_of_events = egj_filter_events_by_tag( $array_of_events, $tag_filter );
+	}
+
+	if ( $max_events > 0 ) {
+		$array_of_events = array_slice( $array_of_events, 0, $max_events );
+	}
 
 	ob_start();
 	if ( 'compact' === $view ) {
-		egj_render_compact_calendar_events( $array_of_events, $tag_filter );
+		egj_render_compact_calendar_events( $array_of_events, '' !== $tag_filter );
 	} else {
 		egj_render_calendar_events( $array_of_events );
 	}
